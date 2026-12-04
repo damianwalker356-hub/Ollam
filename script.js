@@ -1,6 +1,22 @@
-document.getElementById("search-form").addEventListener("submit", (e) => {
+const sid = crypto.randomUUID();
+
+document.getElementById("search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const q = document.getElementById("q").value.trim();
+  const input = document.getElementById("q");
+  const q = input.value.trim();
   if (!q) return;
-  window.location.href = "https://duckduckgo.com/?q=" + encodeURIComponent(q);
+  input.value = "";
+  const out = document.getElementById("answer");
+  out.textContent += `\nYou: ${q}\nOllam: ...`;
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q, sid }),
+    });
+    const data = await res.json();
+    out.textContent = out.textContent.replace(/Ollam: \.\.\.$/, "Ollam: " + (data.answer || data.error));
+  } catch (err) {
+    out.textContent = out.textContent.replace(/Ollam: \.\.\.$/, "Ollam: [server error: " + err.message + "]");
+  }
 });
